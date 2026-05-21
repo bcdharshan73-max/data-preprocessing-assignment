@@ -1,0 +1,96 @@
+import numpy as np
+import pandas as pd
+
+df = pd.read_csv('student_scores.csv')
+
+math_array = np.array(df['math_score'])
+
+print("Math Score Array:")
+print(math_array)
+
+print("\nStatistics of Math Scores")
+print("Mean:", np.nanmean(math_array))
+print("Median:", np.nanmedian(math_array))
+print("Maximum:", np.nanmax(math_array))
+print("Minimum:", np.nanmin(math_array))
+
+normalized_scores = (
+    (math_array - np.nanmin(math_array)) /
+    (np.nanmax(math_array) - np.nanmin(math_array))
+)
+
+print("\nNormalized Scores:")
+print(normalized_scores)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+print("\nData Types:")
+print(df.dtypes)
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+print("\nStudents with Attendance below 70%:")
+low_attendance = df[df['attendance'] < 70]
+print(low_attendance)
+
+df['age'] = pd.to_numeric(df['age'], errors='coerce')
+
+df['exam_date'] = pd.to_datetime(df['exam_date'], errors='coerce')
+
+numeric_columns = df.select_dtypes(include=np.number).columns
+
+for col in numeric_columns:
+    df[col].fillna(df[col].mean(), inplace=True)
+
+categorical_columns = df.select_dtypes(include='object').columns
+
+for col in categorical_columns:
+    df[col].fillna(df[col].mode()[0], inplace=True)
+
+def remove_outliers(data, column):
+    Q1 = data[column].quantile(0.25)
+    Q3 = data[column].quantile(0.75)
+    IQR = Q3 - Q1
+
+    lower_limit = Q1 - 1.5 * IQR
+    upper_limit = Q3 + 1.5 * IQR
+
+    return data[
+        (data[column] >= lower_limit) &
+        (data[column] <= upper_limit)
+    ]
+
+df = remove_outliers(df, 'math_score')
+df = remove_outliers(df, 'science_score')
+
+df.drop_duplicates(inplace=True)
+
+df['average_score'] = (
+    df['math_score'] + df['science_score']
+) / 2
+
+top_students = df.sort_values(
+    by='average_score',
+    ascending=False
+).head(5)
+
+print("\nTop 5 Students:")
+print(top_students)
+
+correlation = df[['attendance', 'average_score']].corr()
+
+print("\nCorrelation:")
+print(correlation)
+
+gender_average = df.groupby('gender')[
+    ['math_score', 'science_score', 'average_score']
+].mean()
+
+print("\nAverage Marks by Gender:")
+print(gender_average)
+
+df.to_csv('cleaned_student_scores.csv', index=False)
+
+print("\nCleaned dataset saved successfully!")
